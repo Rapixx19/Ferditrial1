@@ -74,6 +74,8 @@ model Tenant {
   menuItems          MenuItem[]
   orders             Order[]
   orderCounters      TenantOrderCounter[]
+  // Widget
+  widgetInstallation WidgetInstallation?
 
   @@index([phoneNumber])
   @@index([whatsappNumber])
@@ -1232,6 +1234,29 @@ model OrderStatusHistory {
 
   @@index([orderId, createdAt])
   @@map("order_status_history")
+}
+
+// ============================================================================
+// WIDGET INSTALLATIONS
+// ============================================================================
+
+/// Widget installation configuration per tenant
+/// Controls domain allow-listing and widget activation status
+model WidgetInstallation {
+  id             String   @id @default(uuid()) @db.Uuid
+  tenantId       String   @unique @map("tenant_id") @db.Uuid
+  allowedDomains String[] @default([]) @map("allowed_domains")
+  isActive       Boolean  @default(true) @map("is_active")
+  theme          String   @default("light") @db.VarChar(20) // "light" | "dark" | "auto"
+  settings       Json     @default("{}") // Additional widget configuration
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([isActive])
+  @@map("widget_installations")
 }
 
 // ============================================================================

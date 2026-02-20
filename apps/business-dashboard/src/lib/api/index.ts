@@ -50,3 +50,8 @@ export {
   type KnowledgeListParams,
   type UploadOptions,
 } from './knowledge';
+export {
+  widgetApi,
+  type WidgetInstallation,
+  type UpdateWidgetInstallationRequest,
+} from './widget';
