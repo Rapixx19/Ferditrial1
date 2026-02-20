@@ -1,0 +1,50 @@
+# VECTERAI Project Context
+
+## Project Overview
+You are helping build VECTERAI, a white-label AI Receptionist SaaS platform.
+
+## Tech Stack
+- Backend: Node.js/TypeScript, NestJS
+- Frontend: Next.js 14, React, TypeScript
+- Database: PostgreSQL (Prisma ORM), Redis
+- Voice AI: ElevenLabs
+- Telephony: Twilio
+- Orchestration: n8n
+- AI/NLP: OpenAI GPT-4
+
+## Architecture Principles
+1. Multi-tenant from day 1 (every query includes tenant_id)
+2. Unified customer context across all channels
+3. Safety-first: AI escalates rather than guesses
+4. Configuration-driven: No code changes for new businesses
+5. FAQ-only responses: No hallucinations
+
+## Code Standards
+- TypeScript strict mode
+- ESLint + Prettier
+- All functions must have JSDoc comments
+- All database queries must filter by tenant_id
+- All errors must be logged with context
+- Use dependency injection (NestJS)
+
+## Multi-Tenancy Rules
+- NEVER write a query without tenant_id filter
+- NEVER access another tenant's data
+- Always validate tenant ownership before operations
+- Use row-level security in PostgreSQL
+
+## Key Files Reference
+- Architecture: /docs/vecterai_complete_architecture.md
+- Database Schema: /packages/database/prisma/schema.prisma
+- API Contracts: /docs/api-specification.md
+
+## When Writing Code
+1. Ask if you need clarification on requirements
+2. Follow the architecture document strictly
+3. Write tests alongside features
+4. Consider multi-tenant implications
+5. Log important events for debugging
+
+## Current Phase
+Phase 1: Foundation & Core Services
+Focus: Context Service, API Gateway, Database Setup

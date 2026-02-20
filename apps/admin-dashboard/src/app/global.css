@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Admin palette - Indigo tones for differentiation from business dashboard */
+  --primary: 99 102 241; /* Indigo-500 */
+  --primary-foreground: 255 255 255;
+  --background: 249 250 251; /* Gray-50 - subtle difference for admin */
+  --foreground: 17 24 39;
+
+  /* Semantic colors */
+  --success: 34 197 94;
+  --success-light: 220 252 231;
+  --warning: 234 179 8;
+  --warning-light: 254 249 195;
+  --danger: 239 68 68;
+  --danger-light: 254 226 226;
+  --info: 59 130 246;
+  --info-light: 219 234 254;
+
+  /* Surface colors */
+  --surface-elevated: 255 255 255;
+  --surface-muted: 243 244 246;
+}
+
+@layer base {
+  * {
+    @apply border-gray-200;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: 'rlig' 1, 'calt' 1;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgb(243 244 246);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(209 213 219);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(156 163 175);
+}
+
+/* Animations */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slide-up {
+  from { transform: translateY(10px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out;
+}
+
+.animate-slide-up {
+  animation: slide-up 0.3s ease-out;
+}

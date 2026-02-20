@@ -1,0 +1,23 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "types": ["node", "multer"],
+    "rootDir": "src",
+    "baseUrl": ".",
+    "tsBuildInfoFile": "dist/tsconfig.app.tsbuildinfo"
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts"],
+  "references": [
+    {
+      "path": "../../packages/domain-communications/tsconfig.lib.json"
+    },
+    {
+      "path": "../../packages/domain-voice/tsconfig.lib.json"
+    },
+    {
+      "path": "../../packages/shared-types/tsconfig.lib.json"
+    }
+  ]
+}

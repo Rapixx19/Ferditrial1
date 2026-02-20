@@ -1,0 +1,246 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Primary palette */
+  --primary: 59 130 246; /* Blue-500 (Light Blue) */
+  --primary-foreground: 255 255 255;
+  --background: 255 255 255;
+  --foreground: 17 24 39;
+
+  /* Semantic colors */
+  --success: 34 197 94;            /* Green-500 */
+  --success-light: 220 252 231;    /* Green-100 */
+  --warning: 234 179 8;            /* Yellow-500 */
+  --warning-light: 254 249 195;    /* Yellow-100 */
+  --danger: 239 68 68;             /* Red-500 */
+  --danger-light: 254 226 226;     /* Red-100 */
+  --info: 59 130 246;              /* Blue-500 */
+  --info-light: 219 234 254;       /* Blue-100 */
+
+  /* Chart colors (harmonious palette) */
+  --chart-1: 59 130 246;           /* Blue (matches primary) */
+  --chart-2: 16 185 129;           /* Emerald */
+  --chart-3: 245 158 11;           /* Amber */
+  --chart-4: 236 72 153;           /* Pink */
+  --chart-5: 139 92 246;           /* Violet */
+
+  /* Surface colors */
+  --surface-elevated: 255 255 255;
+  --surface-muted: 249 250 251;    /* Gray-50 */
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.05), 0 4px 6px -4px rgb(0 0 0 / 0.05);
+}
+
+/* Dark mode theme */
+.dark {
+  /* Primary palette (slightly brighter for dark mode) */
+  --primary: 96 165 250;           /* Blue-400 */
+  --primary-foreground: 255 255 255;
+  --background: 17 24 39;          /* Gray-900 */
+  --foreground: 249 250 251;       /* Gray-50 */
+
+  /* Semantic colors (adjusted for dark mode visibility) */
+  --success: 74 222 128;           /* Green-400 */
+  --success-light: 20 83 45;       /* Green-900 */
+  --warning: 250 204 21;           /* Yellow-400 */
+  --warning-light: 113 63 18;      /* Yellow-900 */
+  --danger: 248 113 113;           /* Red-400 */
+  --danger-light: 127 29 29;       /* Red-900 */
+  --info: 96 165 250;              /* Blue-400 */
+  --info-light: 30 58 138;         /* Blue-900 */
+
+  /* Chart colors (brighter for dark backgrounds) */
+  --chart-1: 96 165 250;           /* Blue-400 */
+  --chart-2: 52 211 153;           /* Emerald-400 */
+  --chart-3: 251 191 36;           /* Amber-400 */
+  --chart-4: 244 114 182;          /* Pink-400 */
+  --chart-5: 167 139 250;          /* Violet-400 */
+
+  /* Surface colors */
+  --surface-elevated: 31 41 55;    /* Gray-800 */
+  --surface-muted: 31 41 55;       /* Gray-800 */
+
+  /* Shadows (more subtle in dark mode) */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.3), 0 2px 4px -2px rgb(0 0 0 / 0.3);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.3);
+}
+
+@layer base {
+  * {
+    @apply border-gray-200 dark:border-gray-700;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings:
+      'rlig' 1,
+      'calt' 1;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgb(243 244 246);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(209 213 219);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(156 163 175);
+}
+
+/* Dark mode scrollbar */
+.dark ::-webkit-scrollbar-track {
+  background: rgb(31 41 55);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgb(75 85 99);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgb(107 114 128);
+}
+
+@keyframes slide-in-from-right {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.animate-in {
+  animation-duration: 300ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-fill-mode: both;
+}
+
+.slide-in-from-right {
+  animation-name: slide-in-from-right;
+}
+
+/* Additional animations for dashboard */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-up {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out;
+}
+
+.animate-slide-up {
+  animation: slide-up 0.3s ease-out;
+}
+
+.animate-shimmer {
+  animation: shimmer 2s infinite linear;
+  background: linear-gradient(90deg, rgb(243 244 246) 0%, rgb(229 231 235) 50%, rgb(243 244 246) 100%);
+  background-size: 200% 100%;
+}
+
+.dark .animate-shimmer {
+  background: linear-gradient(90deg, rgb(55 65 81) 0%, rgb(75 85 99) 50%, rgb(55 65 81) 100%);
+}
+
+/* Safe area utilities for iOS devices */
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.safe-area-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-area-left {
+  padding-left: env(safe-area-inset-left, 0px);
+}
+
+.safe-area-right {
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* Touch target utilities - ensures minimum 44x44px touch targets */
+@layer utilities {
+  .touch-target {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .touch-target-sm {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
+
+/* Mobile-specific improvements */
+@media (max-width: 767px) {
+  /* Ensure buttons have adequate touch targets on mobile */
+  button:not(.touch-target-sm),
+  a[role="button"]:not(.touch-target-sm),
+  [type="button"]:not(.touch-target-sm),
+  [type="submit"]:not(.touch-target-sm) {
+    min-height: 44px;
+  }
+
+  /* Improve tap highlighting on mobile */
+  button,
+  a,
+  [role="button"] {
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0.1);
+  }
+
+  /* Prevent text selection on interactive elements */
+  button,
+  [role="button"] {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}

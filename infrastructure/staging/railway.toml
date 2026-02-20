@@ -1,0 +1,55 @@
+# Railway configuration for VECTERAI
+# https://docs.railway.app/deploy/config-as-code
+
+[build]
+builder = "nixpacks"
+buildCommand = "npm ci && npm run db:generate && npm run build"
+
+[deploy]
+# Health check configuration
+healthcheckPath = "/health"
+healthcheckTimeout = 300
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3
+
+# Scaling
+numReplicas = 1
+
+# Resources (adjust based on plan)
+# memorySizeMB = 512
+# cpuShares = 1024
+
+[deploy.env]
+NODE_ENV = "staging"
+PORT = "3000"
+
+# Services configuration
+[[services]]
+name = "api-gateway"
+root = "apps/api-gateway"
+buildCommand = "npm ci && npm run db:generate && npx nx build api-gateway"
+startCommand = "node dist/apps/api-gateway/main.js"
+
+[services.env]
+NODE_ENV = "staging"
+PORT = "3000"
+
+[[services]]
+name = "context-service"
+root = "apps/context-service"
+buildCommand = "npm ci && npm run db:generate && npx nx build context-service"
+startCommand = "node dist/apps/context-service/main.js"
+
+[services.env]
+NODE_ENV = "staging"
+PORT = "3001"
+
+[[services]]
+name = "knowledge-service"
+root = "apps/knowledge-service"
+buildCommand = "npm ci && npm run db:generate && npx nx build knowledge-service"
+startCommand = "node dist/apps/knowledge-service/main.js"
+
+[services.env]
+NODE_ENV = "staging"
+PORT = "3002"

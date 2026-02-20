@@ -1,0 +1,9 @@
+node_modules
+.git
+.nx
+dist
+.next
+coverage
+*.log
+.DS_Store
+.env.local

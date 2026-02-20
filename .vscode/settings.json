@@ -1,0 +1,7 @@
+{
+  "cursor.aiModel": "claude-3.5-sonnet",
+  "cursor.context.maxTokens": 8000,
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "typescript.preferences.importModuleSpecifier": "relative"
+}

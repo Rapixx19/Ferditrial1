@@ -1,0 +1,64 @@
+# Railway configuration for VECTERAI platform
+# Each service will have its own configuration section
+
+[build]
+# Default build settings
+builder = "DOCKERFILE"
+
+[deploy]
+# Default deployment settings
+healthcheckPath = "/health"
+healthcheckTimeout = 60
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3
+
+# ============================================================================
+# Service-specific configurations
+# Set these via Railway dashboard or railway.json per service
+# ============================================================================
+
+# API Gateway Configuration
+# Dockerfile: apps/api-gateway/Dockerfile
+# Health check: GET /health
+# Port: 3000
+# Environment variables:
+#   - DATABASE_URL (from Railway PostgreSQL)
+#   - REDIS_URL (from Railway Redis)
+#   - JWT_SECRET
+#   - STRIPE_SECRET_KEY
+#   - STRIPE_WEBHOOK_SECRET
+#   - OPENAI_API_KEY
+#   - TWILIO_* credentials
+#   - ELEVENLABS_API_KEY
+
+# Business Dashboard Configuration
+# Dockerfile: apps/business-dashboard/Dockerfile
+# Health check: GET /api/health
+# Port: 3001
+# Environment variables:
+#   - NEXT_PUBLIC_API_URL (API Gateway URL)
+#   - NEXT_PUBLIC_DEMO_MODE (false for production)
+
+# Admin Dashboard Configuration
+# Dockerfile: apps/admin-dashboard/Dockerfile
+# Health check: GET /api/health
+# Port: 3002
+# Environment variables:
+#   - NEXT_PUBLIC_API_URL (API Gateway URL)
+#   - NEXT_PUBLIC_DEMO_MODE (false for production)
+
+# Context Service Configuration
+# Dockerfile: apps/context-service/Dockerfile
+# Health check: GET /health
+# Port: 3003
+# Environment variables:
+#   - DATABASE_URL
+#   - REDIS_URL
+
+# Knowledge Service Configuration
+# Dockerfile: apps/knowledge-service/Dockerfile
+# Health check: GET /health
+# Port: 3004
+# Environment variables:
+#   - DATABASE_URL
+#   - OPENAI_API_KEY

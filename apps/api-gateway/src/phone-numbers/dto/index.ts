@@ -1,0 +1,18 @@
+export {
+  PhoneNumberTypes,
+  PhoneNumberStatuses,
+  PhoneNumberProviders,
+  type PhoneNumberType,
+  type PhoneNumberStatus,
+  type PhoneNumberProvider,
+  AddPhoneNumberDto,
+  AssignPhoneNumberDto,
+  ReleasePhoneNumberDto,
+  type PhoneNumberPoolResponse,
+  type PreviousTenantEntry,
+  type PhoneNumberListResponse,
+  type PhoneNumberHistoryResponse,
+  type ArchivedConversationResponse,
+  type ArchivedConversationListResponse,
+  type ArchivedMessage,
+} from './phone-number.dto.js';

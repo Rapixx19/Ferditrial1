@@ -1,0 +1,1347 @@
+// VECTERAI Database Schema
+// Multi-tenant AI Receptionist Platform
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ============================================================================
+// CORE ENTITIES
+// ============================================================================
+
+/// Industry templates with default configurations
+model Industry {
+  id              String   @id @default(uuid()) @db.Uuid
+  name            String   @db.VarChar(100)
+  code            String   @unique @db.VarChar(50)
+  defaultSettings Json     @default("{}") @map("default_settings")
+  callFlowConfig  Json     @default("{}") @map("call_flow_config")
+  complianceRules Json     @default("{}") @map("compliance_rules")
+  terminology     Json     @default("{}") @map("terminology")
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  tenants            Tenant[]
+  knowledgeDocuments KnowledgeDocument[]
+  knowledgeEntries   IndustryKnowledge[]
+  brain              IndustryBrain?
+
+  @@map("industries")
+}
+
+/// Multi-tenant businesses
+model Tenant {
+  id             String   @id @default(uuid()) @db.Uuid
+  name           String   @db.VarChar(255)
+  subdomain      String?  @unique @db.VarChar(100)
+  industryId     String?  @map("industry_id") @db.Uuid
+  phoneNumber    String?  @unique @map("phone_number") @db.VarChar(20)
+  whatsappNumber String?  @unique @map("whatsapp_number") @db.VarChar(20)
+  settings       Json     @default("{}")
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  // Vapi.ai Integration
+  vapiAssistantId   String? @map("vapi_assistant_id") @db.VarChar(255)
+  vapiPhoneNumberId String? @map("vapi_phone_number_id") @db.VarChar(255)
+  voiceProvider     String  @default("twilio") @map("voice_provider") @db.VarChar(20) // "vapi" | "twilio"
+
+  industry           Industry?            @relation(fields: [industryId], references: [id], onDelete: SetNull)
+  locations          Location[]
+  users              User[]
+  customers          Customer[]
+  interactions       Interaction[]
+  calls              Call[]
+  messages           Message[]
+  appointments       Appointment[]
+  services           Service[]
+  staff              Staff[]
+  knowledgeDocuments KnowledgeDocument[]
+  crmIntegrations    CrmIntegration[]
+  webhookConfigs     WebhookConfig[]
+  auditLogs          AuditLog[]
+  tokenConfig        TenantTokenConfig?
+  // Delivery/Orders
+  menuItems          MenuItem[]
+  orders             Order[]
+  orderCounters      TenantOrderCounter[]
+
+  @@index([phoneNumber])
+  @@index([whatsappNumber])
+  @@map("tenants")
+}
+
+/// Atomic counters for order number generation per tenant per day
+/// Uses composite unique constraint to prevent race conditions
+model TenantOrderCounter {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  dateKey   String   @map("date_key") @db.VarChar(8) // YYYYMMDD format
+  counter   Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, dateKey])
+  @@index([tenantId, dateKey])
+  @@map("tenant_order_counters")
+}
+
+/// Location hierarchy for multi-location businesses
+model Location {
+  id          String    @id @default(uuid()) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  name        String    @db.VarChar(255)
+  address     String?
+  phoneNumber String?   @map("phone_number") @db.VarChar(20)
+  timezone    String?   @db.VarChar(50)
+  settings    Json      @default("{}")
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  deletedBy   String?   @map("deleted_by") @db.Uuid
+
+  // Use Restrict to prevent accidental tenant deletion if locations exist
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  appointments Appointment[]
+  staff        Staff[]
+
+  @@unique([tenantId, phoneNumber])
+  @@index([tenantId])
+  @@index([deletedAt])
+  @@map("locations")
+}
+
+// ============================================================================
+// USER MANAGEMENT
+// ============================================================================
+
+/// Platform admins and business staff
+/// Roles: platform_owner, admin_support, admin_operations, admin_finance, admin_technical,
+///        business_owner, staff_manager, staff_receptionist, staff_sales, staff_viewer
+model User {
+  id              String    @id @default(uuid()) @db.Uuid
+  email           String    @unique @db.VarChar(255)
+  passwordHash    String?   @map("password_hash") @db.VarChar(255)
+  role            String    @db.VarChar(50) // See role constants in roles.decorator.ts
+  tenantId        String?   @map("tenant_id") @db.Uuid
+  name            String?   @db.VarChar(255)
+  active          Boolean   @default(true)
+  emailVerified   Boolean   @default(false) @map("email_verified")
+  emailVerifiedAt DateTime? @map("email_verified_at")
+  lastLogin       DateTime? @map("last_login")
+  settings        Json      @default("{}") // User settings including MFA configuration
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  // Role tracking fields for audit and assignment history
+  roleAssignedAt DateTime? @map("role_assigned_at")
+  roleAssignedBy String?   @map("role_assigned_by") @db.Uuid
+
+  // Use Restrict to prevent accidental tenant deletion if users exist
+  tenant           Tenant?           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  staff            Staff?
+  auditLogs        AuditLog[]
+  mfa              UserMfa?
+  oauthConnections OAuthConnection[]
+
+  @@index([tenantId])
+  @@index([email])
+  @@index([tenantId, email]) // Composite index for tenant-scoped email lookups
+  @@index([role]) // Index for role-based queries
+  @@map("users")
+}
+
+/// OAuth connections for social login (Google, Microsoft)
+model OAuthConnection {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  provider     String    @db.VarChar(20) // "google" | "microsoft"
+  providerId   String    @map("provider_id") @db.VarChar(255)
+  email        String    @db.VarChar(255)
+  accessToken  String?   @map("access_token") @db.Text
+  refreshToken String?   @map("refresh_token") @db.Text
+  expiresAt    DateTime? @map("expires_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerId])
+  @@unique([userId, provider])
+  @@index([userId])
+  @@index([email])
+  @@map("oauth_connections")
+}
+
+/// Staff members per tenant
+model Staff {
+  id                String    @id @default(uuid()) @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  locationId        String?   @map("location_id") @db.Uuid
+  userId            String?   @unique @map("user_id") @db.Uuid
+  name              String    @db.VarChar(255)
+  role              String?   @db.VarChar(100)
+  email             String?   @db.VarChar(255)
+  phone             String?   @db.VarChar(20)
+  specialties       String[]  @default([])
+  availabilityRules Json      @default("{}") @map("availability_rules")
+  active            Boolean   @default(true)
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  deletedAt         DateTime? @map("deleted_at")
+  deletedBy         String?   @map("deleted_by") @db.Uuid
+
+  // Use Restrict to prevent accidental tenant deletion if staff exist
+  tenant                Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  location              Location?     @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  user                  User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  appointments          Appointment[]
+  escalatedInteractions Interaction[] @relation("EscalatedTo")
+  assignedLeads         Lead[]        @relation("AssignedLeads")
+  assignedOrders        Order[]       @relation("AssignedOrders")
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+  @@index([deletedAt])
+  @@map("staff")
+}
+
+// ============================================================================
+// CUSTOMER MANAGEMENT
+// ============================================================================
+
+/// Real-time customer context for unified context service
+model CustomerContext {
+  id         String @id @default(uuid()) @db.Uuid
+  tenantId   String @map("tenant_id") @db.Uuid
+  customerId String @unique @map("customer_id") @db.Uuid
+
+  // Current conversation state
+  activeConversation Boolean @default(false) @map("active_conversation")
+  currentChannel     String? @map("current_channel") @db.VarChar(20) // call, whatsapp, sms, email
+  currentIntent      String? @map("current_intent") @db.VarChar(100)
+  currentSentiment   String? @map("current_sentiment") @db.VarChar(20) // positive, neutral, negative, frustrated
+  currentEntities    Json    @default("{}") @map("current_entities") // extracted entities from conversation
+  awaitingInput      String? @map("awaiting_input") @db.VarChar(100) // what we're waiting for from customer
+
+  // Interaction summary (aggregated stats)
+  totalCalls       Int       @default(0) @map("total_calls")
+  totalMessages    Int       @default(0) @map("total_messages")
+  totalBookings    Int       @default(0) @map("total_bookings")
+  lastContactAt    DateTime? @map("last_contact_at")
+  preferredChannel String?   @map("preferred_channel") @db.VarChar(20)
+
+  // Recent conversation history (JSON array of last N conversations)
+  conversationHistory Json @default("[]") @map("conversation_history")
+
+  // Customer preferences
+  reminderPreferences Json @default("{}") @map("reminder_preferences") // SMS, email, WhatsApp preferences
+
+  // Context flags
+  needsFollowUp    Boolean   @default(false) @map("needs_follow_up")
+  followUpReason   String?   @map("follow_up_reason")
+  followUpDeadline DateTime? @map("follow_up_deadline")
+
+  // Human takeover mode
+  humanMode       Boolean   @default(false) @map("human_mode")
+  humanTakeoverAt DateTime? @map("human_takeover_at")
+  humanAgentId    String?   @map("human_agent_id") @db.Uuid
+  humanAgentName  String?   @map("human_agent_name") @db.VarChar(255)
+  takeoverReason  String?   @map("takeover_reason") @db.VarChar(255)
+
+  // Cache metadata
+  lastSyncedAt DateTime @default(now()) @map("last_synced_at")
+  cacheVersion Int      @default(1) @map("cache_version")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([customerId])
+  @@index([activeConversation])
+  @@index([needsFollowUp])
+  @@index([humanMode])
+  @@index([tenantId, lastSyncedAt(sort: Desc)]) // Composite index for tenant-scoped cache refresh queries
+  @@map("customer_contexts")
+}
+
+/// End customers per tenant
+model Customer {
+  id                 String    @id @default(uuid()) @db.Uuid
+  tenantId           String    @map("tenant_id") @db.Uuid
+  phone              String?   @db.VarChar(20)
+  email              String?   @db.VarChar(255)
+  name               String?   @db.VarChar(255)
+  languagePreference String    @default("en") @map("language_preference") @db.VarChar(10)
+  preferences        Json      @default("{}")
+  tags               String[]  @default([])
+  vip                Boolean   @default(false)
+  blacklisted        Boolean   @default(false)
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+  deletedAt          DateTime? @map("deleted_at")
+  deletedBy          String?   @map("deleted_by") @db.Uuid
+
+  // Use Restrict to prevent accidental tenant deletion if customers exist
+  tenant             Tenant                      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  context            CustomerContext?
+  interactions       Interaction[]
+  calls              Call[]
+  messages           Message[]
+  appointments       Appointment[]
+  segmentMemberships CustomerSegmentMembership[]
+  orders             Order[]
+
+  @@unique([tenantId, phone])
+  @@index([tenantId])
+  @@index([tenantId, email])
+  @@index([phone])
+  @@index([deletedAt])
+  @@map("customers")
+}
+
+// ============================================================================
+// INTERACTIONS & COMMUNICATIONS
+// ============================================================================
+
+/// Base interaction records
+model Interaction {
+  id          String    @id @default(uuid()) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  customerId  String?   @map("customer_id") @db.Uuid
+  type        String    @db.VarChar(20) // call, whatsapp, sms, email
+  direction   String?   @db.VarChar(10) // inbound, outbound
+  status      String?   @db.VarChar(50)
+  intent      String?   @db.VarChar(100)
+  sentiment   String?   @db.VarChar(20)
+  escalated   Boolean   @default(false)
+  escalatedTo String?   @map("escalated_to") @db.Uuid
+  summary     String?
+  metadata    Json      @default("{}")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  completedAt DateTime? @map("completed_at")
+
+  // Use Restrict to prevent accidental tenant deletion if interactions exist
+  tenant         Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  // SetNull on customer deletion to preserve interaction history
+  customer       Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  escalatedStaff Staff?    @relation("EscalatedTo", fields: [escalatedTo], references: [id], onDelete: SetNull)
+  calls          Call[]
+  messages       Message[]
+
+  @@index([tenantId])
+  @@index([customerId])
+  @@index([createdAt(sort: Desc)])
+  @@map("interactions")
+}
+
+/// Phone call details
+model Call {
+  id              String   @id @default(uuid()) @db.Uuid
+  interactionId   String?  @map("interaction_id") @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  customerId      String?  @map("customer_id") @db.Uuid
+  twilioCallSid   String?  @unique @map("twilio_call_sid") @db.VarChar(100)
+  phoneNumber     String?  @map("phone_number") @db.VarChar(20)
+  direction       String?  @db.VarChar(10)
+  durationSeconds Int?     @map("duration_seconds")
+  recordingUrl    String?  @map("recording_url")
+  transcript      String?
+  intent          String?  @db.VarChar(100)
+  sentiment       String?  @db.VarChar(20)
+  confidenceScore Decimal? @map("confidence_score") @db.Decimal(3, 2)
+  outcome         String?  @db.VarChar(50)
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  // Vapi.ai fields
+  vapiCallId    String?  @unique @map("vapi_call_id") @db.VarChar(255)
+  voiceProvider String?  @map("voice_provider") @db.VarChar(20) // "vapi" | "twilio"
+  vapiCost      Decimal? @map("vapi_cost") @db.Decimal(10, 4)
+  vapiSummary   String?  @map("vapi_summary")
+  vapiEndReason String?  @map("vapi_end_reason") @db.VarChar(50)
+
+  // SetNull on interaction deletion to preserve call history
+  interaction Interaction? @relation(fields: [interactionId], references: [id], onDelete: SetNull)
+  // Use Restrict to prevent accidental tenant deletion if calls exist
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  // SetNull on customer deletion to preserve call history
+  customer    Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  vapiDetails VapiCall?
+  orders      Order[]
+
+  @@index([tenantId])
+  @@index([createdAt(sort: Desc)])
+  @@index([vapiCallId])
+  // Performance indexes for analytics queries
+  @@index([tenantId, createdAt])
+  @@index([tenantId, outcome])
+  @@map("calls")
+}
+
+/// Vapi.ai call details (extended data)
+model VapiCall {
+  id          String   @id @default(uuid()) @db.Uuid
+  callId      String   @unique @map("call_id") @db.Uuid
+  vapiCallId  String   @unique @map("vapi_call_id") @db.VarChar(255)
+  assistantId String   @map("assistant_id") @db.VarChar(255)
+  transcript  Json     @default("[]") // Full transcript array from Vapi
+  messages    Json     @default("[]") // LLM messages
+  toolCalls   Json     @default("[]") // Tool invocations history
+  analysis    Json     @default("{}") // Vapi's analysis results
+  cost        Decimal? @db.Decimal(10, 4)
+  endReason   String?  @map("end_reason") @db.VarChar(50)
+  summary     String?
+  metadata    Json     @default("{}")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  call Call @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@index([vapiCallId])
+  @@map("vapi_calls")
+}
+
+/// WhatsApp/SMS messages
+model Message {
+  id                String   @id @default(uuid()) @db.Uuid
+  interactionId     String?  @map("interaction_id") @db.Uuid
+  tenantId          String   @map("tenant_id") @db.Uuid
+  customerId        String?  @map("customer_id") @db.Uuid
+  channel           String?  @db.VarChar(20) // whatsapp, sms, email
+  direction         String?  @db.VarChar(10)
+  content           String?
+  status            String?  @db.VarChar(20) // sent, delivered, read, failed
+  externalMessageId String?  @map("external_message_id") @db.VarChar(255)
+  templateId        String?  @map("template_id") @db.Uuid
+  metadata          Json     @default("{}")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  // SetNull on interaction deletion to preserve message history
+  interaction Interaction?     @relation(fields: [interactionId], references: [id], onDelete: SetNull)
+  // Use Restrict to prevent accidental tenant deletion if messages exist
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  // SetNull on customer deletion to preserve message history
+  customer    Customer?        @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  template    MessageTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([customerId])
+  @@index([templateId])
+  @@index([createdAt(sort: Desc)])
+  @@map("messages")
+}
+
+/// Message templates for WhatsApp and SMS
+model MessageTemplate {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  name        String   @db.VarChar(100)
+  description String?
+  category    String   @db.VarChar(50) // appointment_confirmation, appointment_reminder, appointment_cancellation, etc.
+  content     String   @db.Text // Template content with {{variable}} placeholders
+  variables   Json     @default("[]") // Array of variable definitions
+  active      Boolean  @default(true)
+  metadata    Json     @default("{}")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  messages Message[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+  @@index([category])
+  @@index([active])
+  @@map("message_templates")
+}
+
+// ============================================================================
+// BOOKING SYSTEM
+// ============================================================================
+
+/// Bookable services
+model Service {
+  id                  String    @id @default(uuid()) @db.Uuid
+  tenantId            String    @map("tenant_id") @db.Uuid
+  name                String    @db.VarChar(255)
+  description         String?
+  durationMinutes     Int       @map("duration_minutes")
+  price               Decimal?  @db.Decimal(10, 2)
+  category            String?   @db.VarChar(100)
+  requiresStaff       Boolean   @default(false) @map("requires_staff")
+  bufferBeforeMinutes Int       @default(0) @map("buffer_before_minutes")
+  bufferAfterMinutes  Int       @default(0) @map("buffer_after_minutes")
+  active              Boolean   @default(true)
+  metadata            Json      @default("{}")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+  deletedAt           DateTime? @map("deleted_at")
+  deletedBy           String?   @map("deleted_by") @db.Uuid
+
+  // Use Restrict to prevent accidental tenant deletion if services exist
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  appointments Appointment[]
+
+  @@index([tenantId])
+  @@index([deletedAt])
+  @@map("services")
+}
+
+/// Appointment bookings
+model Appointment {
+  id                 String    @id @default(uuid()) @db.Uuid
+  tenantId           String    @map("tenant_id") @db.Uuid
+  locationId         String?   @map("location_id") @db.Uuid
+  customerId         String?   @map("customer_id") @db.Uuid
+  serviceId          String?   @map("service_id") @db.Uuid
+  staffId            String?   @map("staff_id") @db.Uuid
+  startTime          DateTime  @map("start_time")
+  endTime            DateTime  @map("end_time")
+  status             String    @default("scheduled") @db.VarChar(20) // scheduled, confirmed, completed, cancelled, no_show
+  confirmationStatus String?   @map("confirmation_status") @db.VarChar(20) // pending, confirmed, declined
+  reminderSent       Boolean   @default(false) @map("reminder_sent")
+  reminderSentAt     DateTime? @map("reminder_sent_at")
+  notes              String?
+  price              Decimal?  @db.Decimal(10, 2)
+  metadata           Json      @default("{}")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+  deletedAt          DateTime? @map("deleted_at")
+  deletedBy          String?   @map("deleted_by") @db.Uuid
+
+  // Restaurant-specific fields
+  partySize       Int?    @map("party_size") // Number of guests for restaurant reservations
+  specialRequests String? @map("special_requests") // Special requests (allergies, celebrations, etc.)
+  tablePreference String? @map("table_preference") @db.VarChar(50) // indoor, outdoor, booth, bar, window, private
+
+  // Use Restrict to prevent accidental tenant deletion if appointments exist
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  location Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  // SetNull on customer deletion to preserve appointment history
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  service  Service?  @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  staff    Staff?    @relation(fields: [staffId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([startTime])
+  @@index([status])
+  @@index([deletedAt])
+  @@index([tenantId, customerId]) // Composite index for tenant-scoped customer appointment lookups
+  @@index([tenantId, status, createdAt(sort: Desc)]) // Composite index for tenant-scoped status filtering with ordering
+  // Performance indexes for analytics queries
+  @@index([tenantId, serviceId, status])
+  @@index([tenantId, partySize]) // Index for restaurant reservation queries by party size
+  @@map("appointments")
+}
+
+// ============================================================================
+// KNOWLEDGE BASE
+// ============================================================================
+
+/// FAQ and document storage with vector embeddings for semantic search
+model KnowledgeDocument {
+  id            String    @id @default(uuid()) @db.Uuid
+  tenantId      String?   @map("tenant_id") @db.Uuid
+  industryId    String?   @map("industry_id") @db.Uuid
+  title         String    @db.VarChar(255)
+  type          String?   @db.VarChar(50) // pdf, faq, policy, procedure
+  fileUrl       String?   @map("file_url")
+  extractedText String?   @map("extracted_text")
+  terminology   Json      @default("{}")
+  version       Int       @default(1)
+  active        Boolean   @default(true)
+  uploadedAt    DateTime  @default(now()) @map("uploaded_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+  deletedBy     String?   @map("deleted_by") @db.Uuid
+
+  // Vector embedding for semantic search (1536 dimensions for text-embedding-ada-002)
+  // Stored as JSON array of floats since Prisma doesn't support vector types natively
+  embedding      Json?     @map("embedding") // Float array [1536]
+  embeddingModel String?   @map("embedding_model") @db.VarChar(100) // e.g., "text-embedding-ada-002"
+  embeddedAt     DateTime? @map("embedded_at")
+
+  // AI-generated and client-edited summaries
+  aiSummary           String?   @map("ai_summary")
+  clientEditedSummary String?   @map("client_edited_summary")
+  summaryEditedAt     DateTime? @map("summary_edited_at")
+  summaryEditedBy     String?   @map("summary_edited_by") @db.Uuid
+
+  // Use Restrict to prevent accidental tenant deletion if knowledge documents exist
+  tenant   Tenant?          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  industry Industry?        @relation(fields: [industryId], references: [id], onDelete: SetNull)
+  chunks   KnowledgeChunk[]
+
+  @@index([tenantId])
+  @@index([deletedAt])
+  @@map("knowledge_documents")
+}
+
+/// Industry-specific knowledge entries for RAG
+model IndustryKnowledge {
+  id         String   @id @default(uuid()) @db.Uuid
+  industryId String   @map("industry_id") @db.Uuid
+  category   String   @db.VarChar(100) // faq, terminology, procedure, compliance, script
+  question   String? // For FAQ-style entries
+  answer     String // The knowledge content
+  keywords   String[] @default([]) // Searchable keywords
+  priority   Int      @default(0) // Higher = more important
+  metadata   Json     @default("{}")
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  industry Industry @relation(fields: [industryId], references: [id], onDelete: Cascade)
+
+  @@index([industryId])
+  @@index([category])
+  @@index([keywords])
+  @@map("industry_knowledge")
+}
+
+/// Industry-specific AI brain configuration for RAG
+model IndustryBrain {
+  id           String   @id @default(uuid()) @db.Uuid
+  industryId   String   @unique @map("industry_id") @db.Uuid
+  name         String   @db.VarChar(255)
+  systemPrompt String   @map("system_prompt") @db.Text
+  personality  Json     @default("{}")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  industry Industry         @relation(fields: [industryId], references: [id], onDelete: Cascade)
+  chunks   KnowledgeChunk[]
+
+  @@map("industry_brains")
+}
+
+/// Document chunks with vector embeddings for RAG
+model KnowledgeChunk {
+  id              String   @id @default(uuid()) @db.Uuid
+  documentId      String   @map("document_id") @db.Uuid
+  industryBrainId String?  @map("industry_brain_id") @db.Uuid
+  tenantId        String?  @map("tenant_id") @db.Uuid
+  content         String   @db.Text
+  chunkIndex      Int      @map("chunk_index")
+  pageNumber      Int?     @map("page_number")
+  metadata        Json     @default("{}")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  document      KnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  industryBrain IndustryBrain?    @relation(fields: [industryBrainId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+  @@index([industryBrainId])
+  @@index([tenantId])
+  @@map("knowledge_chunks")
+}
+
+/// Document processing job tracking
+model IndexingJob {
+  id              String    @id @default(uuid()) @db.Uuid
+  documentId      String    @map("document_id") @db.Uuid
+  status          String    @default("pending") @db.VarChar(20)
+  progress        Int       @default(0)
+  chunksTotal     Int       @default(0) @map("chunks_total")
+  chunksProcessed Int       @default(0) @map("chunks_processed")
+  error           String?
+  startedAt       DateTime? @map("started_at")
+  completedAt     DateTime? @map("completed_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  @@index([documentId])
+  @@index([status])
+  @@map("indexing_jobs")
+}
+
+// ============================================================================
+// INTEGRATIONS
+// ============================================================================
+
+/// CRM connection settings
+model CrmIntegration {
+  id                   String    @id @default(uuid()) @db.Uuid
+  tenantId             String    @map("tenant_id") @db.Uuid
+  provider             String?   @db.VarChar(50) // hubspot, salesforce, zoho, pipedrive
+  credentialsEncrypted String?   @map("credentials_encrypted")
+  fieldMappings        Json      @default("{}") @map("field_mappings")
+  syncEnabled          Boolean   @default(true) @map("sync_enabled")
+  lastSyncAt           DateTime? @map("last_sync_at")
+  syncStatus           String?   @map("sync_status") @db.VarChar(50)
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  // Use Restrict to prevent accidental tenant deletion if CRM integrations exist
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId])
+  @@map("crm_integrations")
+}
+
+/// Webhook configurations for outbound notifications
+model WebhookConfig {
+  id         String   @id @default(uuid()) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  url        String
+  events     String[] @default([]) // booking.created, call.ended, etc.
+  secret     String?  @db.VarChar(255)
+  active     Boolean  @default(true)
+  retryCount Int      @default(3) @map("retry_count")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  // Use Restrict to prevent accidental tenant deletion if webhook configs exist
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId])
+  @@map("webhook_configs")
+}
+
+// ============================================================================
+// LEAD & PIPELINE MANAGEMENT
+// ============================================================================
+
+/// Sales pipelines for lead management
+model Pipeline {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  name        String   @db.VarChar(255)
+  description String?
+  isDefault   Boolean  @default(false) @map("is_default")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  stages PipelineStage[]
+  leads  Lead[]
+
+  @@unique([tenantId, isDefault], name: "tenant_default_pipeline")
+  @@index([tenantId])
+  @@map("pipelines")
+}
+
+/// Pipeline stages with ordering and probability
+model PipelineStage {
+  id          String   @id @default(uuid()) @db.Uuid
+  pipelineId  String   @map("pipeline_id") @db.Uuid
+  name        String   @db.VarChar(100)
+  description String?
+  color       String?  @db.VarChar(20) // Hex color for UI
+  position    Int      @default(0) // Order within pipeline
+  probability Int      @default(0) // Win probability percentage (0-100)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  pipeline Pipeline @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  leads    Lead[]
+
+  @@unique([pipelineId, position])
+  @@index([pipelineId])
+  @@map("pipeline_stages")
+}
+
+/// Sales leads
+model Lead {
+  id              String  @id @default(uuid()) @db.Uuid
+  tenantId        String  @map("tenant_id") @db.Uuid
+  pipelineId      String? @map("pipeline_id") @db.Uuid
+  stageId         String? @map("stage_id") @db.Uuid
+  assignedStaffId String? @map("assigned_staff_id") @db.Uuid
+  customerId      String? @map("customer_id") @db.Uuid // Linked when converted
+
+  // Lead information
+  firstName String? @map("first_name") @db.VarChar(100)
+  lastName  String? @map("last_name") @db.VarChar(100)
+  email     String? @db.VarChar(255)
+  phone     String? @db.VarChar(20)
+  company   String? @db.VarChar(255)
+  jobTitle  String? @map("job_title") @db.VarChar(100)
+
+  // Lead metadata
+  source String?  @db.VarChar(100) // website, referral, cold_call, advertisement, etc.
+  status String   @default("new") @db.VarChar(50) // new, contacted, qualified, proposal, negotiation, won, lost
+  score  Int      @default(0) // Lead score (0-100)
+  value  Decimal? @db.Decimal(12, 2) // Estimated deal value
+
+  // Tracking
+  tags            String[]  @default([])
+  notes           String?
+  lostReason      String?   @map("lost_reason")
+  convertedAt     DateTime? @map("converted_at")
+  lastContactedAt DateTime? @map("last_contacted_at")
+  nextFollowUpAt  DateTime? @map("next_follow_up_at")
+
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  pipeline   Pipeline?      @relation(fields: [pipelineId], references: [id], onDelete: SetNull)
+  stage      PipelineStage? @relation(fields: [stageId], references: [id], onDelete: SetNull)
+  assignedTo Staff?         @relation("AssignedLeads", fields: [assignedStaffId], references: [id], onDelete: SetNull)
+  activities LeadActivity[]
+
+  @@index([tenantId])
+  @@index([pipelineId])
+  @@index([stageId])
+  @@index([assignedStaffId])
+  @@index([status])
+  @@index([score])
+  @@index([convertedAt])
+  @@index([lastContactedAt])
+  @@index([createdAt(sort: Desc)])
+  @@map("leads")
+}
+
+/// Lead activity tracking
+model LeadActivity {
+  id      String  @id @default(uuid()) @db.Uuid
+  leadId  String  @map("lead_id") @db.Uuid
+  staffId String? @map("staff_id") @db.Uuid // Who performed the activity
+
+  type    String  @db.VarChar(50) // note, call, email, meeting, task, stage_change
+  title   String? @db.VarChar(255)
+  content String? // Activity details/notes
+
+  // For stage changes
+  fromStageId String? @map("from_stage_id") @db.Uuid
+  toStageId   String? @map("to_stage_id") @db.Uuid
+
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+  @@index([type])
+  @@index([createdAt(sort: Desc)])
+  @@map("lead_activities")
+}
+
+// ============================================================================
+// CUSTOMER SEGMENTATION
+// ============================================================================
+
+/// Customer segments for targeted marketing and filtering
+model CustomerSegment {
+  id          String    @id @default(uuid()) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  name        String    @db.VarChar(255)
+  description String?
+  rules       Json      @default("[]") // Array of rule objects
+  isStatic    Boolean   @default(false) @map("is_static") // Static vs dynamic
+  memberCount Int       @default(0) @map("member_count")
+  lastRefresh DateTime? @map("last_refresh")
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  memberships CustomerSegmentMembership[]
+
+  @@index([tenantId])
+  @@map("customer_segments")
+}
+
+/// Customer segment membership tracking
+model CustomerSegmentMembership {
+  id         String   @id @default(uuid()) @db.Uuid
+  segmentId  String   @map("segment_id") @db.Uuid
+  customerId String   @map("customer_id") @db.Uuid
+  addedAt    DateTime @default(now()) @map("added_at")
+
+  segment  CustomerSegment @relation(fields: [segmentId], references: [id], onDelete: Cascade)
+  customer Customer        @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([segmentId, customerId])
+  @@index([segmentId])
+  @@index([customerId])
+  @@map("customer_segment_memberships")
+}
+
+// ============================================================================
+// AUDIT & LOGGING
+// ============================================================================
+
+/// Comprehensive audit trail for API operations
+/// Records user actions, authentication events, and system operations
+/// for security, compliance, and debugging purposes
+model AuditLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  tenantId       String?  @map("tenant_id") @db.Uuid
+  userId         String?  @map("user_id") @db.Uuid
+  action         String   @db.VarChar(50) // create, read, update, delete, login, logout, etc.
+  resource       String   @db.VarChar(50) // user, tenant, customer, appointment, etc.
+  resourceId     String?  @map("resource_id") @db.Uuid
+  requestPath    String   @map("request_path") @db.VarChar(500)
+  requestMethod  String   @map("request_method") @db.VarChar(10)
+  requestBody    Json?    @map("request_body")
+  responseStatus Int?     @map("response_status")
+  ipAddress      String?  @map("ip_address") @db.VarChar(45)
+  userAgent      String?  @map("user_agent") @db.VarChar(500)
+  durationMs     Int?     @map("duration_ms")
+  errorMessage   String?  @map("error_message")
+  metadata       Json?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([action])
+  @@index([resource])
+  @@index([resourceId])
+  @@index([createdAt(sort: Desc)])
+  @@index([responseStatus])
+  @@index([ipAddress])
+  @@index([tenantId, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([tenantId, action])
+  @@map("audit_logs")
+}
+
+// ============================================================================
+// PHONE NUMBER POOL MANAGEMENT
+// ============================================================================
+
+/// Pool of phone numbers managed by the platform
+model PhoneNumberPool {
+  id              String    @id @default(uuid()) @db.Uuid
+  phoneNumber     String    @unique @map("phone_number") @db.VarChar(20)
+  type            String    @db.VarChar(20)
+  status          String    @default("available") @db.VarChar(20)
+  currentTenantId String?   @map("current_tenant_id") @db.Uuid
+  assignedAt      DateTime? @map("assigned_at")
+  releasedAt      DateTime? @map("released_at")
+  coolingOffUntil DateTime? @map("cooling_off_until")
+  previousTenants Json      @default("[]") @map("previous_tenants")
+  provider        String    @default("twilio") @db.VarChar(20)
+  country         String?   @db.VarChar(2)
+  capabilities    Json      @default("{}")
+  monthlyFee      Decimal?  @map("monthly_fee") @db.Decimal(10, 2)
+  metadata        Json      @default("{}")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([currentTenantId])
+  @@index([coolingOffUntil])
+  @@index([type])
+  @@map("phone_number_pool")
+}
+
+/// Archived conversations for compliance and data retention
+model ArchivedConversation {
+  id                 String   @id @default(uuid()) @db.Uuid
+  originalTenantId   String   @map("original_tenant_id") @db.Uuid
+  originalTenantName String   @map("original_tenant_name") @db.VarChar(255)
+  phoneNumber        String   @map("phone_number") @db.VarChar(20)
+  customerPhone      String   @map("customer_phone") @db.VarChar(20)
+  customerName       String?  @map("customer_name") @db.VarChar(255)
+  messages           Json     @default("[]")
+  messageCount       Int      @default(0) @map("message_count")
+  firstMessageAt     DateTime @map("first_message_at")
+  lastMessageAt      DateTime @map("last_message_at")
+  archivedAt         DateTime @default(now()) @map("archived_at")
+  archivedReason     String   @map("archived_reason") @db.VarChar(50)
+  retentionUntil     DateTime @map("retention_until")
+  metadata           Json     @default("{}")
+
+  @@index([originalTenantId])
+  @@index([phoneNumber])
+  @@index([customerPhone])
+  @@index([retentionUntil])
+  @@map("archived_conversations")
+}
+
+// ============================================================================
+// MULTI-FACTOR AUTHENTICATION
+// ============================================================================
+
+/// MFA settings and TOTP secrets for users
+model UserMfa {
+  id                       String    @id @default(uuid()) @db.Uuid
+  userId                   String    @unique @map("user_id") @db.Uuid
+  totpSecret               String?   @map("totp_secret")
+  totpEnabled              Boolean   @default(false) @map("totp_enabled")
+  totpVerifiedAt           DateTime? @map("totp_verified_at")
+  recoveryCodes            Json      @default("[]") @map("recovery_codes")
+  recoveryCodesGeneratedAt DateTime? @map("recovery_codes_generated_at")
+  recoveryCodesUsedCount   Int       @default(0) @map("recovery_codes_used_count")
+  backupEmail              String?   @map("backup_email") @db.VarChar(255)
+  backupPhone              String?   @map("backup_phone") @db.VarChar(20)
+  createdAt                DateTime  @default(now()) @map("created_at")
+  updatedAt                DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_mfa")
+}
+
+// ============================================================================
+// TOKEN GOVERNANCE
+// ============================================================================
+
+/// Admin-defined token tier definitions for controlling AI usage
+model TokenTier {
+  id                String   @id @default(uuid()) @db.Uuid
+  name              String   @unique @db.VarChar(100)
+  description       String?
+  monthlyTokenLimit Int      @map("monthly_token_limit") // -1 = unlimited
+  perInteractionCap Int      @map("per_interaction_cap")
+  allowedModels     Json     @default("[]") @map("allowed_models") // Array of model identifiers
+  enforcementMode   String   @default("hard") @map("enforcement_mode") @db.VarChar(10) // "hard" | "soft"
+  alertThresholds   Json     @default("[80, 90, 95]") @map("alert_thresholds")
+  active            Boolean  @default(true)
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  tenantConfigs TenantTokenConfig[]
+
+  @@map("token_tiers")
+}
+
+/// Per-tenant token tier assignment with optional overrides
+model TenantTokenConfig {
+  id                     String    @id @default(uuid()) @db.Uuid
+  tenantId               String    @unique @map("tenant_id") @db.Uuid
+  tokenTierId            String    @map("token_tier_id") @db.Uuid
+  monthlyTokenOverride   Int?      @map("monthly_token_override")
+  perInteractionOverride Int?      @map("per_interaction_override")
+  allowedModelsOverride  Json?     @map("allowed_models_override")
+  aiPaused               Boolean   @default(false) @map("ai_paused")
+  pausedAt               DateTime? @map("paused_at")
+  pausedBy               String?   @map("paused_by") @db.Uuid
+  pauseReason            String?   @map("pause_reason")
+  bonusTokens            Int       @default(0) @map("bonus_tokens")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tokenTier TokenTier @relation(fields: [tokenTierId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId])
+  @@index([tokenTierId])
+  @@map("tenant_token_configs")
+}
+
+/// Granular per-operation token usage log
+model TokenUsageRecord {
+  id            String   @id @default(uuid()) @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  operationType String   @map("operation_type") @db.VarChar(50)
+  tokensUsed    Int      @map("tokens_used")
+  model         String?  @db.VarChar(100)
+  durationMs    Int?     @map("duration_ms")
+  metadata      Json     @default("{}")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([tenantId])
+  @@index([tenantId, createdAt])
+  @@index([operationType])
+  @@index([createdAt(sort: Desc)])
+  @@map("token_usage_records")
+}
+
+/// Monthly rollup of token usage for fast queries
+model TokenUsageSummary {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  periodStart        DateTime @map("period_start")
+  periodEnd          DateTime @map("period_end")
+  totalTokensUsed    Int      @default(0) @map("total_tokens_used")
+  usageByOperation   Json     @default("{}") @map("usage_by_operation")
+  usageByModel       Json     @default("{}") @map("usage_by_model")
+  lastAlertThreshold Int?     @map("last_alert_threshold")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenantId, periodStart])
+  @@index([tenantId])
+  @@index([periodStart])
+  @@map("token_usage_summaries")
+}
+
+// ============================================================================
+// CALENDAR INTEGRATIONS
+// ============================================================================
+
+/// Calendar integrations for syncing appointments with external calendars (Google, Outlook, etc.)
+model CalendarIntegration {
+  id             String    @id @default(uuid()) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  provider       String    @db.VarChar(20)
+  accessToken    String    @map("access_token") @db.Text
+  refreshToken   String?   @map("refresh_token") @db.Text
+  tokenExpiresAt DateTime? @map("token_expires_at")
+  scope          String?   @db.VarChar(500)
+  calendarId     String?   @map("calendar_id") @db.VarChar(255)
+  calendarName   String?   @map("calendar_name") @db.VarChar(255)
+  syncEnabled    Boolean   @default(true) @map("sync_enabled")
+  syncDirection  String    @default("both") @map("sync_direction") @db.VarChar(20)
+  lastSyncAt     DateTime? @map("last_sync_at")
+  lastSyncStatus String?   @map("last_sync_status") @db.VarChar(50)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@unique([tenantId, userId, provider])
+  @@index([tenantId])
+  @@index([syncEnabled])
+  @@index([lastSyncAt])
+  @@map("calendar_integrations")
+}
+
+// ============================================================================
+// DELIVERY & ORDERS (For Delivery-based Businesses)
+// ============================================================================
+
+/// Menu items for delivery/ordering businesses (pizzerias, restaurants, etc.)
+model MenuItem {
+  id             String    @id @default(uuid()) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  name           String    @db.VarChar(255)
+  description    String?
+  price          Decimal   @db.Decimal(10, 2)
+  category       String?   @db.VarChar(100)
+  isAvailable    Boolean   @default(true) @map("is_available")
+  customizations Json      @default("[]") // [{name: "Size", options: ["Small", "Medium", "Large"], priceModifiers: {...}}]
+  imageUrl       String?   @map("image_url")
+  sortOrder      Int       @default(0) @map("sort_order")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+  deletedBy      String?   @map("deleted_by") @db.Uuid
+
+  // Allergen and dietary information
+  allergens       String[] @default([]) // e.g., ["gluten", "dairy", "nuts", "shellfish", "eggs", "soy"]
+  preparationTime Int?     @map("preparation_time") // Estimated preparation time in minutes
+  isVegetarian    Boolean  @default(false) @map("is_vegetarian")
+  isVegan         Boolean  @default(false) @map("is_vegan")
+  isGlutenFree    Boolean  @default(false) @map("is_gluten_free")
+
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId, category])
+  @@index([tenantId, isAvailable])
+  @@index([deletedAt])
+  @@index([tenantId, isVegetarian]) // Index for dietary filter queries
+  @@index([tenantId, isVegan]) // Index for dietary filter queries
+  @@index([tenantId, isGlutenFree]) // Index for dietary filter queries
+  @@map("menu_items")
+}
+
+/// Orders for delivery/pickup businesses
+model Order {
+  id                    String    @id @default(uuid()) @db.Uuid
+  tenantId              String    @map("tenant_id") @db.Uuid
+  orderNumber           String    @unique @map("order_number")
+  customerId            String?   @map("customer_id") @db.Uuid
+  callId                String?   @map("call_id") @db.Uuid
+  orderType             String    @map("order_type") @db.VarChar(20) // "delivery" | "pickup"
+  status                String    @default("pending") @db.VarChar(30) // pending, confirmed, preparing, ready, out_for_delivery, delivered, completed, cancelled
+  customerName          String?   @map("customer_name") @db.VarChar(255)
+  customerPhone         String    @map("customer_phone") @db.VarChar(20)
+  customerEmail         String?   @map("customer_email") @db.VarChar(255)
+  deliveryAddress       String?   @map("delivery_address")
+  deliveryInstructions  String?   @map("delivery_instructions")
+  subtotal              Decimal   @db.Decimal(10, 2)
+  taxAmount             Decimal   @default(0) @map("tax_amount") @db.Decimal(10, 2)
+  deliveryFee           Decimal   @default(0) @map("delivery_fee") @db.Decimal(10, 2)
+  tipAmount             Decimal   @default(0) @map("tip_amount") @db.Decimal(10, 2)
+  totalAmount           Decimal   @map("total_amount") @db.Decimal(10, 2)
+  estimatedReadyTime    DateTime? @map("estimated_ready_time")
+  estimatedDeliveryTime DateTime? @map("estimated_delivery_time")
+  actualReadyTime       DateTime? @map("actual_ready_time")
+  actualDeliveryTime    DateTime? @map("actual_delivery_time")
+  assignedStaffId       String?   @map("assigned_staff_id") @db.Uuid
+  assignedDriverId      String?   @map("assigned_driver_id") @db.Uuid
+  notes                 String?
+  cancellationReason    String?   @map("cancellation_reason")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+  confirmedAt           DateTime? @map("confirmed_at")
+  preparingAt           DateTime? @map("preparing_at")
+  readyAt               DateTime? @map("ready_at")
+  outForDeliveryAt      DateTime? @map("out_for_delivery_at")
+  deliveredAt           DateTime? @map("delivered_at")
+  completedAt           DateTime? @map("completed_at")
+  cancelledAt           DateTime? @map("cancelled_at")
+
+  tenant        Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer      Customer?            @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  call          Call?                @relation(fields: [callId], references: [id], onDelete: SetNull)
+  assignedStaff Staff?               @relation("AssignedOrders", fields: [assignedStaffId], references: [id], onDelete: SetNull)
+  items         OrderItem[]
+  statusHistory OrderStatusHistory[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, orderType])
+  @@index([customerPhone])
+  @@map("orders")
+}
+
+/// Individual items within an order
+model OrderItem {
+  id              String   @id @default(uuid()) @db.Uuid
+  orderId         String   @map("order_id") @db.Uuid
+  menuItemId      String?  @map("menu_item_id") @db.Uuid
+  itemName        String   @map("item_name") @db.VarChar(255)
+  quantity        Int
+  unitPrice       Decimal  @map("unit_price") @db.Decimal(10, 2)
+  totalPrice      Decimal  @map("total_price") @db.Decimal(10, 2)
+  customizations  Json     @default("[]") // [{name: "Size", value: "Large", priceModifier: 2.00}]
+  specialRequests String?  @map("special_requests")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  order    Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([menuItemId])
+  @@map("order_items")
+}
+
+/// History of order status changes for tracking and auditing
+model OrderStatusHistory {
+  id            String   @id @default(uuid()) @db.Uuid
+  orderId       String   @map("order_id") @db.Uuid
+  fromStatus    String?  @map("from_status") @db.VarChar(30)
+  toStatus      String   @map("to_status") @db.VarChar(30)
+  changedBy     String?  @map("changed_by") @db.Uuid
+  changedByType String?  @map("changed_by_type") @db.VarChar(20) // "staff" | "system" | "customer"
+  reason        String?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+  @@map("order_status_history")
+}
+
+// ============================================================================
+// API KEY MANAGEMENT
+// ============================================================================
+
+/// API keys for programmatic access
+/// Keys are stored hashed (like passwords) for security
+model ApiKey {
+  id          String    @id @default(uuid()) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  name        String    @db.VarChar(100) // Human-readable name for the key
+  keyPrefix   String    @map("key_prefix") @db.VarChar(8) // First 8 chars for identification (e.g., "vct_abcd")
+  keyHash     String    @map("key_hash") @db.VarChar(255) // SHA-256 hash of the full key
+  permissions String[]  @default([]) // Array of permission strings
+  scopes      String[]  @default([]) // Array of API scopes
+  expiresAt   DateTime? @map("expires_at") // Optional expiration
+  lastUsedAt  DateTime? @map("last_used_at")
+  lastUsedIp  String?   @map("last_used_ip") @db.VarChar(45)
+  usageCount  Int       @default(0) @map("usage_count")
+  rateLimit   Int?      @map("rate_limit") // Requests per minute, null = default
+  active      Boolean   @default(true)
+  revokedAt   DateTime? @map("revoked_at")
+  revokedBy   String?   @map("revoked_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+  @@index([userId])
+  @@index([keyPrefix])
+  @@index([keyHash])
+  @@map("api_keys")
+}
+
+// ============================================================================
+// POST-CALL TASKS & REMINDERS
+// ============================================================================
+
+/// Tasks extracted from calls or created manually
+model Task {
+  id               String  @id @default(uuid()) @db.Uuid
+  tenantId         String  @map("tenant_id") @db.Uuid
+  callId           String? @map("call_id") @db.Uuid
+  customerId       String? @map("customer_id") @db.Uuid
+  assignedStaffId  String? @map("assigned_staff_id") @db.Uuid
+  createdByStaffId String? @map("created_by_staff_id") @db.Uuid
+
+  title       String  @db.VarChar(500)
+  description String?
+  type        String  @default("follow_up") @db.VarChar(50) // follow_up, send_document, callback, appointment, action_item, other
+  status      String  @default("pending") @db.VarChar(30) // pending, in_progress, completed, cancelled
+  priority    String  @default("medium") @db.VarChar(20) // low, medium, high, urgent
+
+  dueAt              DateTime? @map("due_at")
+  completedAt        DateTime? @map("completed_at")
+  completedByStaffId String?   @map("completed_by_staff_id") @db.Uuid
+
+  // AI extraction metadata
+  source         String  @default("manual") @db.VarChar(30) // ai_extracted, manual, system
+  aiConfidence   Float?  @map("ai_confidence") // 0-1 confidence score
+  rawExtraction  Json?   @map("raw_extraction") // Original AI output
+  requiresReview Boolean @default(false) @map("requires_review")
+
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  reminders Reminder[]
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([tenantId, assignedStaffId])
+  @@index([tenantId, dueAt])
+  @@index([callId])
+  @@index([status])
+  @@index([dueAt])
+  // Performance indexes for task assignment queries
+  @@index([tenantId, assignedStaffId, status])
+  @@index([tenantId, status, dueAt])
+  @@index([completedAt])
+  @@map("tasks")
+}
+
+/// Reminders for tasks and appointments
+model Reminder {
+  id       String  @id @default(uuid()) @db.Uuid
+  tenantId String  @map("tenant_id") @db.Uuid
+  taskId   String? @map("task_id") @db.Uuid
+  staffId  String  @map("staff_id") @db.Uuid
+
+  type    String @db.VarChar(50) // task_due, task_overdue, follow_up
+  message String
+  channel String @default("email") @db.VarChar(20) // email, sms, push, dashboard
+
+  scheduledFor  DateTime  @map("scheduled_for")
+  sentAt        DateTime? @map("sent_at")
+  status        String    @default("pending") @db.VarChar(20) // pending, sent, failed, cancelled
+  failureReason String?   @map("failure_reason")
+
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  task Task? @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([staffId])
+  @@index([taskId])
+  @@index([scheduledFor])
+  @@index([status, scheduledFor])
+  @@map("reminders")
+}

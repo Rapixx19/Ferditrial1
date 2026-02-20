@@ -1,0 +1,37 @@
+# Gitleaks configuration for VECTERAI
+# https://github.com/gitleaks/gitleaks
+
+title = "VECTERAI Gitleaks Config"
+
+[extend]
+# Use the default gitleaks rules as a base
+useDefault = true
+
+# Allowlist patterns that are not actual secrets
+[allowlist]
+  description = "Global allowlist"
+  paths = [
+    '''\.env\.example$''',
+    '''\.env\..*\.example$''',
+    '''package-lock\.json$''',
+    '''\.gitleaks\.toml$''',
+  ]
+  regexTarget = "match"
+  regexes = [
+    # Placeholder values in example files
+    '''CHANGE_ME''',
+    '''your-.*-here''',
+    '''YOUR-.*''',
+    # Test JWT secrets used only in CI
+    '''test-jwt-secret-for-ci''',
+    # Default ElevenLabs voice IDs (public, not secrets)
+    '''21m00Tcm4TlvDq8ikWAM''',
+  ]
+
+[[rules]]
+  id = "vecterai-env-values"
+  description = "Ignore placeholder env values"
+  regex = '''(?i)(password|secret|key|token)\s*=\s*["']?(CHANGE_ME|your-|placeholder|example)'''
+  [rules.allowlist]
+    regexTarget = "match"
+    regexes = ['''.*''']

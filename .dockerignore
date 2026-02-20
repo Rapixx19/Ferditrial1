@@ -1,0 +1,74 @@
+# Dependencies
+node_modules
+**/node_modules
+
+# Build outputs (we'll create these in Docker)
+dist
+**/dist
+.next
+**/.next
+out
+**/out
+
+# Development files
+*.log
+*.md
+!README.md
+.git
+.gitignore
+.gitattributes
+
+# IDE and editor files
+.idea
+.vscode
+*.swp
+*.swo
+.DS_Store
+
+# Test files
+coverage
+**/coverage
+*.spec.ts
+*.test.ts
+**/__tests__
+jest.config.*
+vitest.config.*
+
+# Environment files (should be injected at runtime)
+.env
+.env.*
+!.env.example
+
+# Docker files (not needed inside container)
+# Note: Keep Dockerfile for Railway deployment
+docker-compose*
+.dockerignore
+
+# CI/CD
+.github
+.gitlab-ci.yml
+.circleci
+
+# Documentation (reduce image size)
+docs
+*.md
+LICENSE
+
+# Temporary files
+tmp
+temp
+*.tmp
+
+# Nx cache
+.nx
+nx-cloud.env
+
+# Prisma migrations (keep schema, skip migration history for builds)
+# packages/database/prisma/migrations
+
+# Infrastructure files not needed in app containers
+infrastructure
+!infrastructure/docker
+
+# N8N workflows
+n8n-workflows

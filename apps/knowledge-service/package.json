@@ -1,0 +1,103 @@
+{
+  "name": "@vecterai/knowledge-service",
+  "version": "0.0.1",
+  "private": true,
+  "nx": {
+    "targets": {
+      "build": {
+        "executor": "@nx/js:tsc",
+        "outputs": [
+          "{options.outputPath}"
+        ],
+        "defaultConfiguration": "production",
+        "options": {
+          "outputPath": "apps/knowledge-service/dist",
+          "main": "apps/knowledge-service/src/main.ts",
+          "tsConfig": "apps/knowledge-service/tsconfig.app.json",
+          "assets": [
+            "apps/knowledge-service/src/assets"
+          ]
+        },
+        "configurations": {
+          "development": {},
+          "production": {}
+        }
+      },
+      "prune-lockfile": {
+        "dependsOn": [
+          "build"
+        ],
+        "cache": true,
+        "executor": "@nx/js:prune-lockfile",
+        "outputs": [
+          "{workspaceRoot}/apps/knowledge-service/dist/package.json",
+          "{workspaceRoot}/apps/knowledge-service/dist/package-lock.json"
+        ],
+        "options": {
+          "buildTarget": "build"
+        }
+      },
+      "copy-workspace-modules": {
+        "dependsOn": [
+          "build"
+        ],
+        "cache": true,
+        "outputs": [
+          "{workspaceRoot}/apps/knowledge-service/dist/workspace_modules"
+        ],
+        "executor": "@nx/js:copy-workspace-modules",
+        "options": {
+          "buildTarget": "build"
+        }
+      },
+      "prune": {
+        "dependsOn": [
+          "prune-lockfile",
+          "copy-workspace-modules"
+        ],
+        "executor": "nx:noop"
+      },
+      "serve": {
+        "continuous": true,
+        "executor": "@nx/js:node",
+        "defaultConfiguration": "development",
+        "dependsOn": [
+          "build"
+        ],
+        "options": {
+          "buildTarget": "@vecterai/knowledge-service:build",
+          "runBuildTargetDependencies": false
+        },
+        "configurations": {
+          "development": {
+            "buildTarget": "@vecterai/knowledge-service:build:development"
+          },
+          "production": {
+            "buildTarget": "@vecterai/knowledge-service:build:production"
+          }
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.12",
+    "@nestjs/config": "^4.0.2",
+    "@nestjs/core": "^11.1.12",
+    "@nestjs/platform-express": "^11.1.12",
+    "@prisma/client": "^5.22.0",
+    "@vecterai/shared-types": "*",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.3",
+    "minio": "^8.0.6",
+    "multer": "^1.4.5-lts.1",
+    "pdf-parse": "^1.1.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.15",
+    "@nestjs/testing": "^11.1.12",
+    "@types/multer": "^1.4.12",
+    "@types/node": "^20.19.9"
+  }
+}

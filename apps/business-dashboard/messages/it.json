@@ -1,0 +1,344 @@
+{
+  "common": {
+    "buttons": {
+      "save": "Salva",
+      "cancel": "Annulla",
+      "delete": "Elimina",
+      "edit": "Modifica",
+      "create": "Crea",
+      "add": "Aggiungi",
+      "remove": "Rimuovi",
+      "confirm": "Conferma",
+      "close": "Chiudi",
+      "back": "Indietro",
+      "next": "Avanti",
+      "submit": "Invia",
+      "search": "Cerca",
+      "filter": "Filtra",
+      "reset": "Reimposta",
+      "export": "Esporta",
+      "import": "Importa",
+      "refresh": "Aggiorna",
+      "viewAll": "Vedi Tutto",
+      "loadMore": "Carica Altri",
+      "signOut": "Esci"
+    },
+    "labels": {
+      "name": "Nome",
+      "email": "Email",
+      "phone": "Telefono",
+      "address": "Indirizzo",
+      "date": "Data",
+      "time": "Ora",
+      "status": "Stato",
+      "type": "Tipo",
+      "description": "Descrizione",
+      "notes": "Note",
+      "price": "Prezzo",
+      "quantity": "Quantita",
+      "total": "Totale",
+      "subtotal": "Subtotale",
+      "tax": "IVA",
+      "discount": "Sconto",
+      "actions": "Azioni",
+      "details": "Dettagli",
+      "settings": "Impostazioni",
+      "preferences": "Preferenze",
+      "language": "Lingua",
+      "theme": "Tema",
+      "all": "Tutti",
+      "none": "Nessuno",
+      "required": "Obbligatorio",
+      "optional": "Facoltativo"
+    },
+    "status": {
+      "active": "Attivo",
+      "inactive": "Inattivo",
+      "pending": "In Attesa",
+      "confirmed": "Confermato",
+      "cancelled": "Annullato",
+      "completed": "Completato",
+      "inProgress": "In Corso",
+      "scheduled": "Programmato",
+      "draft": "Bozza",
+      "published": "Pubblicato",
+      "archived": "Archiviato",
+      "new": "Nuovo",
+      "open": "Aperto",
+      "closed": "Chiuso",
+      "paid": "Pagato",
+      "unpaid": "Non Pagato",
+      "refunded": "Rimborsato"
+    },
+    "time": {
+      "today": "Oggi",
+      "yesterday": "Ieri",
+      "tomorrow": "Domani",
+      "thisWeek": "Questa Settimana",
+      "lastWeek": "Settimana Scorsa",
+      "thisMonth": "Questo Mese",
+      "lastMonth": "Mese Scorso",
+      "thisYear": "Quest'Anno",
+      "custom": "Periodo Personalizzato"
+    },
+    "validation": {
+      "required": "Questo campo e obbligatorio",
+      "invalidEmail": "Inserisci un indirizzo email valido",
+      "invalidPhone": "Inserisci un numero di telefono valido",
+      "minLength": "Deve contenere almeno {min} caratteri",
+      "maxLength": "Non deve superare {max} caratteri",
+      "invalidDate": "Inserisci una data valida",
+      "invalidTime": "Inserisci un orario valido"
+    },
+    "messages": {
+      "loading": "Caricamento...",
+      "saving": "Salvataggio...",
+      "saved": "Salvato con successo",
+      "deleted": "Eliminato con successo",
+      "error": "Si e verificato un errore",
+      "noResults": "Nessun risultato trovato",
+      "noData": "Nessun dato disponibile",
+      "confirmDelete": "Sei sicuro di voler eliminare questo elemento?",
+      "unsavedChanges": "Hai modifiche non salvate. Sei sicuro di voler uscire?"
+    }
+  },
+  "navigation": {
+    "sections": {
+      "main": "Principale",
+      "operations": "Operazioni",
+      "restaurant": "Ristorante",
+      "aiData": "AI e Dati",
+      "settings": "Impostazioni"
+    },
+    "items": {
+      "dashboard": "Pannello di Controllo",
+      "analytics": "Analisi",
+      "reservations": "Prenotazioni",
+      "guests": "Ospiti",
+      "calls": "Chiamate",
+      "messages": "Messaggi",
+      "orders": "Ordini",
+      "staff": "Personale",
+      "locations": "Sedi",
+      "menu": "Menu",
+      "theBrain": "Il Cervello",
+      "integrations": "Integrazioni",
+      "webhooks": "Webhooks",
+      "settings": "Impostazioni",
+      "general": "Generale",
+      "usage": "Utilizzo",
+      "security": "Sicurezza"
+    }
+  },
+  "dashboard": {
+    "title": "Pannello di Controllo",
+    "welcome": "Bentornato, {name}!",
+    "overview": "Panoramica",
+    "stats": {
+      "totalAppointments": "Prenotazioni Totali",
+      "todayAppointments": "Prenotazioni di Oggi",
+      "pendingOrders": "Ordini in Sospeso",
+      "totalRevenue": "Fatturato Totale",
+      "newCustomers": "Nuovi Clienti",
+      "activeLeads": "Contatti Attivi",
+      "callsToday": "Chiamate Oggi",
+      "messagesUnread": "Messaggi Non Letti"
+    },
+    "charts": {
+      "revenueOverview": "Panoramica Fatturato",
+      "appointmentsTrend": "Andamento Prenotazioni",
+      "ordersByStatus": "Ordini per Stato",
+      "customerGrowth": "Crescita Clienti"
+    },
+    "widgets": {
+      "upcomingAppointments": "Prossime Prenotazioni",
+      "recentActivity": "Attivita Recenti",
+      "quickActions": "Azioni Rapide",
+      "todaySchedule": "Programma di Oggi"
+    },
+    "actions": {
+      "newAppointment": "Nuova Prenotazione",
+      "newOrder": "Nuovo Ordine",
+      "addCustomer": "Aggiungi Cliente",
+      "viewReports": "Visualizza Report"
+    }
+  },
+  "appointments": {
+    "title": "Prenotazioni",
+    "subtitle": "Gestisci le tue prenotazioni e i tuoi appuntamenti",
+    "newAppointment": "Nuova Prenotazione",
+    "editAppointment": "Modifica Prenotazione",
+    "viewAppointment": "Visualizza Prenotazione",
+    "deleteAppointment": "Elimina Prenotazione",
+    "calendar": "Vista Calendario",
+    "list": "Vista Elenco",
+    "filters": {
+      "all": "Tutte le Prenotazioni",
+      "upcoming": "In Arrivo",
+      "past": "Passate",
+      "today": "Oggi",
+      "thisWeek": "Questa Settimana",
+      "thisMonth": "Questo Mese"
+    },
+    "form": {
+      "customer": "Cliente",
+      "service": "Servizio",
+      "staff": "Membro dello Staff",
+      "date": "Data",
+      "time": "Ora",
+      "duration": "Durata",
+      "location": "Sede",
+      "notes": "Note",
+      "status": "Stato",
+      "reminder": "Invia Promemoria"
+    },
+    "status": {
+      "scheduled": "Programmata",
+      "confirmed": "Confermata",
+      "arrived": "Arrivato",
+      "inProgress": "In Corso",
+      "completed": "Completata",
+      "cancelled": "Annullata",
+      "noShow": "Non Presentato"
+    },
+    "messages": {
+      "created": "Prenotazione creata con successo",
+      "updated": "Prenotazione aggiornata con successo",
+      "deleted": "Prenotazione eliminata con successo",
+      "cancelled": "Prenotazione annullata",
+      "confirmed": "Prenotazione confermata",
+      "reminderSent": "Promemoria inviato al cliente"
+    },
+    "empty": {
+      "title": "Nessuna prenotazione trovata",
+      "description": "Non ci sono prenotazioni che corrispondono ai tuoi criteri"
+    }
+  },
+  "orders": {
+    "title": "Ordini",
+    "subtitle": "Monitora e gestisci gli ordini dei clienti",
+    "newOrder": "Nuovo Ordine",
+    "editOrder": "Modifica Ordine",
+    "viewOrder": "Visualizza Ordine",
+    "deleteOrder": "Elimina Ordine",
+    "orderNumber": "Ordine #{number}",
+    "filters": {
+      "all": "Tutti gli Ordini",
+      "pending": "In Attesa",
+      "preparing": "In Preparazione",
+      "ready": "Pronto",
+      "delivered": "Consegnato",
+      "cancelled": "Annullato"
+    },
+    "form": {
+      "customer": "Cliente",
+      "items": "Articoli",
+      "addItem": "Aggiungi Articolo",
+      "quantity": "Quantita",
+      "price": "Prezzo",
+      "subtotal": "Subtotale",
+      "tax": "IVA",
+      "discount": "Sconto",
+      "total": "Totale",
+      "notes": "Note Ordine",
+      "specialInstructions": "Istruzioni Speciali",
+      "deliveryAddress": "Indirizzo di Consegna",
+      "pickupTime": "Orario Ritiro",
+      "deliveryTime": "Orario Consegna"
+    },
+    "status": {
+      "new": "Nuovo",
+      "pending": "In Attesa",
+      "confirmed": "Confermato",
+      "preparing": "In Preparazione",
+      "ready": "Pronto per il Ritiro",
+      "outForDelivery": "In Consegna",
+      "delivered": "Consegnato",
+      "completed": "Completato",
+      "cancelled": "Annullato",
+      "refunded": "Rimborsato"
+    },
+    "type": {
+      "dineIn": "Al Tavolo",
+      "takeaway": "Asporto",
+      "delivery": "Consegna a Domicilio"
+    },
+    "messages": {
+      "created": "Ordine creato con successo",
+      "updated": "Ordine aggiornato con successo",
+      "deleted": "Ordine eliminato con successo",
+      "cancelled": "Ordine annullato",
+      "statusChanged": "Stato ordine aggiornato a {status}"
+    },
+    "empty": {
+      "title": "Nessun ordine trovato",
+      "description": "Non ci sono ordini che corrispondono ai tuoi criteri"
+    }
+  },
+  "menu": {
+    "title": "Menu",
+    "subtitle": "Gestisci i tuoi piatti e le categorie del menu",
+    "newItem": "Nuovo Piatto",
+    "editItem": "Modifica Piatto",
+    "viewItem": "Visualizza Piatto",
+    "deleteItem": "Elimina Piatto",
+    "categories": "Categorie",
+    "newCategory": "Nuova Categoria",
+    "editCategory": "Modifica Categoria",
+    "allItems": "Tutti i Piatti",
+    "filters": {
+      "all": "Tutti i Piatti",
+      "available": "Disponibili",
+      "unavailable": "Non Disponibili",
+      "featured": "In Evidenza",
+      "seasonal": "Stagionali"
+    },
+    "form": {
+      "name": "Nome",
+      "description": "Descrizione",
+      "price": "Prezzo",
+      "category": "Categoria",
+      "image": "Immagine",
+      "ingredients": "Ingredienti",
+      "allergens": "Allergeni",
+      "nutritionalInfo": "Informazioni Nutrizionali",
+      "preparationTime": "Tempo di Preparazione",
+      "available": "Disponibile",
+      "featured": "Piatto in Evidenza",
+      "seasonal": "Piatto Stagionale",
+      "vegetarian": "Vegetariano",
+      "vegan": "Vegano",
+      "glutenFree": "Senza Glutine",
+      "spicy": "Piccante"
+    },
+    "dietary": {
+      "vegetarian": "Vegetariano",
+      "vegan": "Vegano",
+      "glutenFree": "Senza Glutine",
+      "dairyFree": "Senza Latticini",
+      "nutFree": "Senza Frutta a Guscio",
+      "halal": "Halal",
+      "kosher": "Kosher"
+    },
+    "messages": {
+      "itemCreated": "Piatto creato con successo",
+      "itemUpdated": "Piatto aggiornato con successo",
+      "itemDeleted": "Piatto eliminato con successo",
+      "categoryCreated": "Categoria creata con successo",
+      "categoryUpdated": "Categoria aggiornata con successo",
+      "categoryDeleted": "Categoria eliminata con successo",
+      "availabilityChanged": "Disponibilita del piatto aggiornata"
+    },
+    "empty": {
+      "title": "Nessun piatto trovato",
+      "description": "Inizia aggiungendo il tuo primo piatto al menu"
+    }
+  },
+  "languageSwitcher": {
+    "label": "Lingua",
+    "languages": {
+      "en": "English",
+      "it": "Italiano"
+    }
+  }
+}

@@ -1,0 +1,110 @@
+groups:
+  - name: vecterai-api-alerts
+    rules:
+      # High Error Rate
+      - alert: HighErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{status=~"5.."}[5m]))
+            /
+            sum(rate(http_requests_total[5m]))
+          ) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is {{ $value | humanizePercentage }} (threshold: 1%)"
+
+      # Slow Response Time
+      - alert: SlowResponseTime
+        expr: |
+          histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))
+          > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Slow API response time"
+          description: "95th percentile response time is {{ $value | humanizeDuration }} (threshold: 2s)"
+
+      # API Down
+      - alert: APIDown
+        expr: up{job="vecterai-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "VECTERAI API is down"
+          description: "The API gateway has been unreachable for more than 1 minute"
+
+      # High Request Rate (potential DDoS)
+      - alert: HighRequestRate
+        expr: sum(rate(http_requests_total[1m])) > 1000
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Unusually high request rate"
+          description: "Request rate is {{ $value | humanize }} req/s"
+
+  - name: vecterai-business-alerts
+    rules:
+      # High Call Volume
+      - alert: HighCallVolume
+        expr: sum(rate(vecterai_calls_total[5m])) * 60 > 100
+        for: 10m
+        labels:
+          severity: info
+        annotations:
+          summary: "High call volume detected"
+          description: "Call rate is {{ $value | humanize }} calls/minute"
+
+      # Failed Calls Spike
+      - alert: FailedCallsSpike
+        expr: |
+          (
+            sum(rate(vecterai_calls_total{outcome="failed"}[5m]))
+            /
+            sum(rate(vecterai_calls_total[5m]))
+          ) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High call failure rate"
+          description: "{{ $value | humanizePercentage }} of calls are failing"
+
+  - name: vecterai-infrastructure-alerts
+    rules:
+      # High Memory Usage (Node.js)
+      - alert: HighMemoryUsage
+        expr: |
+          nodejs_heap_size_used_bytes / nodejs_heap_size_total_bytes > 0.9
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High memory usage"
+          description: "Heap usage is {{ $value | humanizePercentage }}"
+
+      # High CPU Usage
+      - alert: HighCPUUsage
+        expr: |
+          rate(process_cpu_seconds_total[5m]) * 100 > 80
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage"
+          description: "CPU usage is {{ $value | humanize }}%"
+
+      # High Active Connections
+      - alert: HighActiveConnections
+        expr: http_active_connections > 500
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High number of active connections"
+          description: "{{ $value }} active connections"

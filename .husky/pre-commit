@@ -1,0 +1,42 @@
+#!/bin/sh
+
+# Pre-commit hook: lint staged files and detect secrets before they reach the repository
+
+# Check for .env files being committed (explicit failsafe)
+ENV_FILES=$(git diff --cached --name-only | grep -E '\.env($|\.)' | grep -v '\.example')
+if [ -n "$ENV_FILES" ]; then
+  echo ""
+  echo "ERROR: Attempting to commit .env file(s):"
+  echo "$ENV_FILES"
+  echo ""
+  echo "Environment files with secrets must never be committed."
+  echo "Use .env.example files with placeholder values instead."
+  echo ""
+  exit 1
+fi
+
+# Run lint-staged for code quality checks
+npx lint-staged
+
+# Check if lint-staged succeeded
+if [ $? -ne 0 ]; then
+  echo ""
+  echo "ERROR: lint-staged failed. Please fix the linting issues before committing."
+  echo ""
+  exit 1
+fi
+
+# Requires gitleaks to be installed: https://github.com/gitleaks/gitleaks#installing
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --config .gitleaks.toml --verbose
+  if [ $? -ne 0 ]; then
+    echo ""
+    echo "ERROR: gitleaks detected secrets in staged changes."
+    echo "If this is a false positive, add an allowlist entry to .gitleaks.toml"
+    echo ""
+    exit 1
+  fi
+else
+  echo "WARNING: gitleaks is not installed. Skipping secret detection."
+  echo "Install it from: https://github.com/gitleaks/gitleaks#installing"
+fi

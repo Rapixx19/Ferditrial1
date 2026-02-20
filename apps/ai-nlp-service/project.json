@@ -1,0 +1,30 @@
+{
+  "name": "@vecterai/ai-nlp-service",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/ai-nlp-service/src",
+  "targets": {
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "cd apps/ai-nlp-service && source .venv/bin/activate && uvicorn src.main:app --reload --port 3003",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "cd apps/ai-nlp-service && pip install -r requirements.txt",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "cd apps/ai-nlp-service && source .venv/bin/activate && pytest",
+        "cwd": "{workspaceRoot}"
+      }
+    }
+  },
+  "tags": ["scope:ai", "type:app"]
+}

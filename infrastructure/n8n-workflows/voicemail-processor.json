@@ -1,0 +1,49 @@
+{
+  "name": "VECTERAI - Voicemail Processor",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "voicemail-received",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "f1b2c3d4-1111-2222-3333-444455556666",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconsole.log('Voicemail:', JSON.stringify(input, null, 2));\nreturn [{ json: { success: true, message: 'Voicemail processed', data: input } }];"
+      },
+      "id": "f1b2c3d4-5555-6666-7777-888899990000",
+      "name": "Process Voicemail",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [450, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Process Voicemail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1",
+  "meta": {
+    "instanceId": "vecterai"
+  }
+}

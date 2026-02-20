@@ -1,0 +1,43 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compileOnSave": false,
+  "files": [],
+  "references": [
+    {
+      "path": "./apps/api-gateway"
+    },
+    {
+      "path": "./apps/context-service"
+    },
+    {
+      "path": "./apps/knowledge-service"
+    },
+    {
+      "path": "./apps/business-dashboard"
+    },
+    {
+      "path": "./apps/admin-dashboard"
+    },
+    {
+      "path": "./packages/shared-types"
+    },
+    {
+      "path": "./packages/database"
+    },
+    {
+      "path": "./packages/ui"
+    },
+    {
+      "path": "./packages/domain-communications"
+    },
+    {
+      "path": "./packages/domain-billing"
+    },
+    {
+      "path": "./packages/shared-config"
+    },
+    {
+      "path": "./packages/domain-voice"
+    }
+  ]
+}
