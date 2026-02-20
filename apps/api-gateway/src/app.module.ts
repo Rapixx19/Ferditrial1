@@ -47,6 +47,7 @@ import { OnboardingModule } from './onboarding/onboarding.module.js';
 import { TokenGovernanceModule } from './token-governance/token-governance.module.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { TasksModule } from './tasks/tasks.module.js';
+import { WidgetModule } from './widget/widget.module.js';
 import { LanguageModule } from './common/language/language.module.js';
 import { SentryModule } from './common/sentry/sentry.module.js';
 import { EventsModule } from './common/events/events.module.js';
@@ -125,6 +126,7 @@ import { AllExceptionsFilter } from './common/filters/http-exception.filter.js';
     TokenGovernanceModule,
     OrdersModule,
     TasksModule,
+    WidgetModule,
   ],
   controllers: [],
   providers: [

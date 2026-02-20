@@ -54,6 +54,7 @@ export enum AuditResource {
   AUTH = 'auth',
   ANALYTICS = 'analytics',
   TOKEN_GOVERNANCE = 'token_governance',
+  WIDGET = 'widget',
   UNKNOWN = 'unknown',
 }
 
@@ -300,6 +301,7 @@ export function pathToResource(path: string): AuditResource {
   if (pathLower.includes('/industry-knowledge')) return AuditResource.INDUSTRY_KNOWLEDGE;
   if (pathLower.includes('/analytics')) return AuditResource.ANALYTICS;
   if (pathLower.includes('/token-governance')) return AuditResource.TOKEN_GOVERNANCE;
+  if (pathLower.includes('/widget')) return AuditResource.WIDGET;
 
   return AuditResource.UNKNOWN;
 }

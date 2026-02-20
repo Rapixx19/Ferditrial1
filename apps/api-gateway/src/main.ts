@@ -13,6 +13,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import * as express from 'express';
+import { join } from 'path';
 import { AppModule } from './app.module.js';
 import { PrismaClient } from '@prisma/client';
 import { RedisIoAdapter } from './realtime/redis-io.adapter.js';
@@ -196,6 +197,16 @@ async function bootstrap() {
 
   // URL-encoded body parser for Twilio webhooks (Twilio sends form data)
   app.use('/webhooks', express.urlencoded({ extended: true }));
+
+  // Serve widget.js as a static file (for embeddable chat widget)
+  // Script tags bypass CORS - no Access-Control-Allow-Origin needed
+  const publicPath = join(__dirname, '..', 'public');
+  app.use('/widget.js', express.static(join(publicPath, 'widget.js'), {
+    setHeaders: (res) => {
+      res.setHeader('Content-Type', 'application/javascript');
+      res.setHeader('Cache-Control', 'public, max-age=3600'); // Cache for 1 hour
+    },
+  }));
 
   // Cookie parser for httpOnly refresh token cookies
   app.use(cookieParser());
