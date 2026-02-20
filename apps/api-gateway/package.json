@@ -98,7 +98,7 @@
     "@opentelemetry/core": "^2.0.0",
     "@opentelemetry/instrumentation": "^0.200.0",
     "@opentelemetry/semantic-conventions": "^1.30.0",
-    "@sentry/node": "^8.0.0",
+    "@sentry/node": "^10.39.0",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.1.12",
     "@nestjs/event-emitter": "^3.0.1",
