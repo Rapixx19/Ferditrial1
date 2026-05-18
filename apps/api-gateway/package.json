@@ -142,8 +142,8 @@
     "twilio": "^5.5.0"
   },
   "devDependencies": {
-    "@nestjs/cli": "^11.0.15",
-    "@nestjs/testing": "^11.1.12",
+    "@nestjs/cli": "^11.0.21",
+    "@nestjs/testing": "^11.1.21",
     "@types/bcryptjs": "^2.4.6",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^4.17.21",
@@ -154,6 +154,6 @@
     "@types/passport-jwt": "^4.0.1",
     "@types/qrcode": "^1.5.6",
     "jest": "^29.7.0",
-    "ts-jest": "^29.2.5"
+    "ts-jest": "^29.4.9"
   }
 }
