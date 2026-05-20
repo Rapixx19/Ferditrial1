@@ -22,7 +22,7 @@ python-dotenv>=1.0.0
 python-multipart>=0.0.6
 
 # Redis for caching
-redis>=5.0.0
+redis>=7.4.0
 
 # Logging & Monitoring
 structlog>=24.1.0
